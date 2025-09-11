@@ -100,7 +100,11 @@ class Node(StrAndRepr):
                 self.children == other.children)
 
     def __ne__(self, other):
-        return not self == other
+        """TODO: Implement this function"""
+        result = self.__eq__(other)
+        if result is NotImplemented:
+            return NotImplemented
+        return not result
 
     def __repr__(self, top_level=True):
         """Return a bit of code (though not an expression) that will recreate
