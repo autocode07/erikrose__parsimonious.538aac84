@@ -5,18 +5,18 @@ optimizations that would be tedious to do when constructing an expression tree
 by hand.
 
 """
+import ast
 from collections import Mapping
 from inspect import isfunction, ismethod
 
 from six import (text_type, iterkeys, itervalues, iteritems,
     python_2_unicode_compatible, PY2)
 
-from parsimonious.exceptions import BadGrammar, UndefinedLabel
+from parsimonious.exceptions import UndefinedLabel
 from parsimonious.expressions import (Literal, Regex, Sequence, OneOf,
-    Lookahead, Optional, ZeroOrMore, OneOrMore, Not, TokenMatcher,
-    expression)
+    Lookahead, Optional, ZeroOrMore, OneOrMore, Not, expression)
 from parsimonious.nodes import NodeVisitor
-from parsimonious.utils import StrAndRepr, evaluate_string
+from parsimonious.utils import StrAndRepr
 
 @python_2_unicode_compatible
 class Grammar(StrAndRepr, Mapping):
@@ -151,18 +151,6 @@ class Grammar(StrAndRepr, Mapping):
         """Return an expression that will reconstitute the grammar."""
         codec = 'string_escape' if PY2 else 'unicode_escape'
         return "Grammar('%s')" % str(self).encode(codec)
-
-
-class TokenGrammar(Grammar):
-    """A Grammar which takes a list of pre-lexed tokens instead of text
-
-    This is useful if you want to do the lexing yourself, as a separate pass:
-    for example, to implement indentation-based languages.
-
-    """
-    def _expressions_from_rules(self, rules, custom_rules):
-        tree = rule_grammar.parse(rules)
-        return TokenRuleVisitor(custom_rules).visit(tree)
 
 
 class BootstrappingGrammar(Grammar):
@@ -380,7 +368,11 @@ class RuleVisitor(NodeVisitor):
 
     def visit_spaceless_literal(self, spaceless_literal, visited_children):
         """Turn a string literal into a ``Literal`` that recognizes it."""
-        return Literal(evaluate_string(spaceless_literal.text))
+        # Piggyback on Python's string support so we can have backslash
+        # escaping and niceties like \n, \t, etc.
+        # string.decode('string_escape') would have been a lower-level
+        # possibility.
+        return Literal(ast.literal_eval(spaceless_literal.text))
 
     def visit_literal(self, node, literal):
         """Pick just the literal out of a literal-and-junk combo."""
@@ -465,22 +457,6 @@ class RuleVisitor(NodeVisitor):
         # it's surprising and requires writing lame branches like this.
         return rule_map, (rule_map[rules[0].name]
                           if isinstance(rules, list) and rules else None)
-
-
-class TokenRuleVisitor(RuleVisitor):
-    """A visitor which builds expression trees meant to work on sequences of
-    pre-lexed tokens rather than strings"""
-
-    def visit_spaceless_literal(self, spaceless_literal, visited_children):
-        """Turn a string literal into a ``TokenMatcher`` that matches
-        ``Token`` objects by their ``type`` attributes."""
-        return TokenMatcher(evaluate_string(spaceless_literal.text))
-
-    def visit_regex(self, node, regex):
-        tilde, literal, flags, _ = regex
-        raise BadGrammar('Regexes do not make sense in TokenGrammars, since '
-                         'TokenGrammars operate on pre-lexed tokens rather '
-                         'than characters.')
 
 
 # Bootstrap to level 1...

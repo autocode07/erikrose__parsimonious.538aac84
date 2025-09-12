@@ -396,7 +396,6 @@ class Optional(Compound):
 # TODO: Merge with OneOrMore.
 class ZeroOrMore(Compound):
     """An expression wrapper like the * quantifier in regexes."""
-
     def _uncached_match(self, text, pos, cache, error):
         new_pos = pos
         children = []

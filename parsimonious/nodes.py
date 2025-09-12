@@ -75,11 +75,11 @@ class Node(StrAndRepr):
         # them all. Whoops.
         def indent(text):
             return '\n'.join(('    ' + line) for line in text.splitlines())
-        ret = [u'<%s%s matching "%s">%s' % (
+        ret = [(
             self.__class__.__name__,
             (' called "%s"' % self.expr_name) if self.expr_name else '',
             self.text,
-            '  <-- *** We were here. ***' if error is self else '')]
+            '  <-- *** We were here. ***' if error is self else '') % u'<%s%s matching "%s">%s']
         for n in self:
             ret.append(indent(n.prettily(error=error)))
         return '\n'.join(ret)
