@@ -13,11 +13,10 @@ from six import reraise, python_2_unicode_compatible, with_metaclass, \
     iteritems
 
 from parsimonious.exceptions import VisitationError, UndefinedLabel
-from parsimonious.utils import StrAndRepr
 
 
 @python_2_unicode_compatible
-class Node(StrAndRepr):
+class Node(object):
     """A parse tree node
 
     Consider these immutable once constructed. As a side effect of a
@@ -100,7 +99,11 @@ class Node(StrAndRepr):
                 self.children == other.children)
 
     def __ne__(self, other):
-        return not self == other
+        """TODO: Implement this function"""
+        result = self.__eq__(other)
+        if result is NotImplemented:
+            return NotImplemented
+        return not result
 
     def __repr__(self, top_level=True):
         """Return a bit of code (though not an expression) that will recreate
@@ -130,28 +133,42 @@ class RegexNode(Node):
 
 
 class RuleDecoratorMeta(type):
+
     def __new__(metaclass, name, bases, namespace):
-        def unvisit(name):
-            """Remove any leading "visit_" from a method name."""
-            return name[6:] if name.startswith('visit_') else name
-
-        methods = [v for k, v in iteritems(namespace) if
-                   hasattr(v, '_rule') and isfunction(v)]
-        if methods:
-            from parsimonious.grammar import Grammar  # circular import dodge
-
-            methods.sort(key=(lambda x: x.func_code.co_firstlineno)
-                             if version_info[0] < 3 else
-                             (lambda x: x.__code__.co_firstlineno))
-            # Possible enhancement: once we get the Grammar extensibility story
-            # solidified, we can have @rules *add* to the default grammar
-            # rather than pave over it.
-            namespace['grammar'] = Grammar(
-                '\n'.join('{name} = {expr}'.format(name=unvisit(m.__name__),
-                                                   expr=m._rule)
-                          for m in methods))
-        return super(RuleDecoratorMeta,
-                     metaclass).__new__(metaclass, name, bases, namespace)
+        # Create the class first
+        cls = super(RuleDecoratorMeta, metaclass).__new__(metaclass, name, bases, namespace)
+        
+        # Collect all methods with _rule attributes from this class and its bases
+        rules = []
+        methods_with_rules = []
+        
+        # Get all methods from the class hierarchy
+        for klass in cls.__mro__:
+            for attr_name, attr_value in getattr(klass, '__dict__', {}).items():
+                if (attr_name.startswith('visit_') and 
+                    hasattr(attr_value, '_rule') and
+                    (attr_name, attr_value._rule) not in [(m[0], m[1]) for m in methods_with_rules]):
+                    methods_with_rules.append((attr_name, attr_value._rule, getattr(attr_value, '__code__', None)))
+        
+        if methods_with_rules:
+            # Sort by line number to determine the default rule
+            methods_with_rules.sort(key=lambda x: getattr(x[2], 'co_firstlineno', 0) if x[2] else 0)
+            
+            # Build grammar rules
+            for method_name, rule_string, _ in methods_with_rules:
+                # Extract rule name from method name (visit_foo -> foo)
+                rule_name = method_name[6:]  # Remove 'visit_' prefix
+                rules.append('%s = %s' % (rule_name, rule_string))
+            
+            if rules:
+                # Import Grammar class
+                from parsimonious.grammar import Grammar
+                
+                # Create grammar from collected rules
+                grammar_text = '\n'.join(rules)
+                cls.grammar = Grammar(grammar_text)
+        
+        return cls
 
 
 class NodeVisitor(with_metaclass(RuleDecoratorMeta, object)):
