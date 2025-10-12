@@ -105,18 +105,25 @@ class Node(StrAndRepr):
     def __repr__(self, top_level=True):
         """Return a bit of code (though not an expression) that will recreate
         me."""
-        # repr() of unicode flattens everything out to ASCII, so we don't need
-        # to explicitly encode things afterward.
-        ret = ["s = %r" % self.full_text] if top_level else []
-        ret.append("%s(%r, s, %s, %s%s)" % (
-            self.__class__.__name__,
-            self.expr_name,
-            self.start,
-            self.end,
-            (', children=[%s]' %
-             ', '.join([c.__repr__(top_level=False) for c in self.children]))
-            if self.children else ''))
-        return '\n'.join(ret)
+        args = []
+    
+        # Add expr_name (always include, even if None)
+        args.append(repr(self.expr_name))
+    
+        # Add full_text only at top level to avoid repetition in nested nodes
+        if top_level:
+            args.append(repr(self.full_text))
+    
+        # Add start and end positions
+        args.append(repr(self.start))
+        args.append(repr(self.end))
+    
+        # Add children if not empty
+        if self.children:
+            children_repr = '[' + ', '.join(child.__repr__(False) for child in self.children) + ']'
+            args.append(children_repr)
+    
+        return '%s(%s)' % (self.__class__.__name__, ', '.join(args))
 
 
 class RegexNode(Node):
