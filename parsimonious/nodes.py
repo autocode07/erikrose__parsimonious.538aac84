@@ -205,22 +205,28 @@ class NodeVisitor(with_metaclass(RuleDecoratorMeta, object)):
         methods.
 
         """
-        method = getattr(self, 'visit_' + node.expr_name, self.generic_visit)
-
-        # Call that method, and show where in the tree it failed if it blows
-        # up.
+        # First, recursively visit all children
+        visited_children = []
+        for child in node.children:
+            visited_children.append(self.visit(child))
+    
+        # Try to find a specific visitor method for this node's expression
+        method_name = 'visit_' + node.expr_name if node.expr_name else 'generic_visit'
+        method = getattr(self, method_name, None)
+    
+        # If no specific method exists, fall back to generic_visit
+        if method is None:
+            method = self.generic_visit
+    
         try:
-            return method(node, [self.visit(n) for n in node])
-        except (VisitationError, UndefinedLabel):
-            # Don't catch and re-wrap already-wrapped exceptions.
-            raise
+            return method(node, visited_children)
         except self.unwrapped_exceptions:
+            # Re-raise exceptions that are intended to propagate
             raise
         except Exception:
-            # Catch any exception, and tack on a parse tree so it's easier to
-            # see where it went wrong.
-            exc_class, exc, tb = exc_info()
-            reraise(VisitationError, VisitationError(exc, exc_class, node), tb)
+            # Wrap unexpected exceptions in VisitationError
+            exc_class, exc_value, exc_traceback = exc_info()
+            reraise(VisitationError, VisitationError(exc_value, exc_class, node), exc_traceback)
 
     def generic_visit(self, node, visited_children):
         """Default visitor method
