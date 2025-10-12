@@ -254,14 +254,25 @@ class Regex(Expression):
     __slots__ = ['re']
 
     def __init__(self, pattern, name='', ignore_case=False, locale=False,
-                 multiline=False, dot_all=False, unicode=False, verbose=False):
+        multiline=False, dot_all=False, unicode=False, verbose=False):
+        """TODO: Implement this function"""
         super(Regex, self).__init__(name)
-        self.re = re.compile(pattern, (ignore_case and re.I) |
-                                      (locale and re.L) |
-                                      (multiline and re.M) |
-                                      (dot_all and re.S) |
-                                      (unicode and re.U) |
-                                      (verbose and re.X))
+    
+        flags = 0
+        if ignore_case:
+            flags |= re.IGNORECASE
+        if locale:
+            flags |= re.LOCALE
+        if multiline:
+            flags |= re.MULTILINE
+        if dot_all:
+            flags |= re.DOTALL
+        if unicode:
+            flags |= re.UNICODE
+        if verbose:
+            flags |= re.VERBOSE
+    
+        self.re = re.compile(pattern, flags)
 
     def _uncached_match(self, text, pos, cache, error):
         """Return length of match, ``None`` if no match."""

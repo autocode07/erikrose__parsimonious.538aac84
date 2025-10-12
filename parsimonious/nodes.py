@@ -71,18 +71,8 @@ class Node(StrAndRepr):
         :arg error: The node to highlight because an error occurred there
 
         """
-        # TODO: If a Node appears multiple times in the tree, we'll point to
-        # them all. Whoops.
-        def indent(text):
-            return '\n'.join(('    ' + line) for line in text.splitlines())
-        ret = [u'<%s%s matching "%s">%s' % (
-            self.__class__.__name__,
-            (' called "%s"' % self.expr_name) if self.expr_name else '',
-            self.text,
-            '  <-- *** We were here. ***' if error is self else '')]
-        for n in self:
-            ret.append(indent(n.prettily(error=error)))
-        return '\n'.join(ret)
+        """TODO: Implement this function"""
+        pass
 
     def __str__(self):
         """Return a compact, human-readable representation of me."""
