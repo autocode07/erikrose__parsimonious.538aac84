@@ -42,27 +42,6 @@ class Node(StrAndRepr):
                           # match. [start:end] follow Python slice conventions.
                  'children']  # List of child parse tree nodes
 
-    def __init__(self, expr_name, full_text, start, end, children=None):
-        self.expr_name = expr_name
-        self.full_text = full_text
-        self.start = start
-        self.end = end
-        self.children = children or []
-
-    def __iter__(self):
-        """Support looping over my children and doing tuple unpacks on me.
-
-        It can be very handy to unpack nodes in arg lists; see
-        :class:`PegVisitor` for an example.
-
-        """
-        return iter(self.children)
-
-    @property
-    def text(self):
-        """Return the text this node matched."""
-        return self.full_text[self.start:self.end]
-
     # From here down is just stuff for testing and debugging.
 
     def prettily(self, error=None):
@@ -84,9 +63,17 @@ class Node(StrAndRepr):
             ret.append(indent(n.prettily(error=error)))
         return '\n'.join(ret)
 
-    def __str__(self):
-        """Return a compact, human-readable representation of me."""
-        return self.prettily()
+    @property
+    def text(self):
+        """Return the text this node matched."""
+        return self.full_text[self.start:self.end]
+
+    def __init__(self, expr_name, full_text, start, end, children=None):
+        self.expr_name = expr_name
+        self.full_text = full_text
+        self.start = start
+        self.end = end
+        self.children = children or []
 
     def __eq__(self, other):
         """Support by-value deep comparison with other nodes for testing."""
@@ -99,8 +86,18 @@ class Node(StrAndRepr):
                 self.end == other.end and
                 self.children == other.children)
 
-    def __ne__(self, other):
-        return not self == other
+    def __iter__(self):
+        """Support looping over my children and doing tuple unpacks on me.
+
+        It can be very handy to unpack nodes in arg lists; see
+        :class:`PegVisitor` for an example.
+
+        """
+        return iter(self.children)
+
+    def __str__(self):
+        """Return a compact, human-readable representation of me."""
+        return self.prettily()
 
     def __repr__(self, top_level=True):
         """Return a bit of code (though not an expression) that will recreate
@@ -117,6 +114,9 @@ class Node(StrAndRepr):
              ', '.join([c.__repr__(top_level=False) for c in self.children]))
             if self.children else ''))
         return '\n'.join(ret)
+
+    def __ne__(self, other):
+        return not self == other
 
 
 class RegexNode(Node):
