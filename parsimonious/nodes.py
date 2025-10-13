@@ -248,15 +248,14 @@ class NodeVisitor(with_metaclass(RuleDecoratorMeta, object)):
         """
         return self._parse_or_match(text, pos, 'parse')
 
-    def match(self, text, pos=0):
-        """Parse some text with this Visitor's default grammar, but don't
-        insist on parsing all the way to the end.
+    def parse(self, text, pos=0):
+        """Parse some text with this Visitor's default grammar.
 
-        ``SomeVisitor().match('some_string')`` is a shortcut for
-        ``SomeVisitor().visit(some_grammar.match('some_string'))``.
+        ``SomeVisitor().parse('some_string')`` is a shortcut for
+        ``SomeVisitor().visit(some_grammar.parse('some_string'))``.
 
         """
-        return self._parse_or_match(text, pos, 'match')
+        return self._parse_or_match(text, pos, 'parse')
 
     # Internal convenience methods to help you write your own visitors:
 
