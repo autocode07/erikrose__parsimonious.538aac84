@@ -99,9 +99,6 @@ class Node(StrAndRepr):
                 self.end == other.end and
                 self.children == other.children)
 
-    def __ne__(self, other):
-        return not self == other
-
     def __repr__(self, top_level=True):
         """Return a bit of code (though not an expression) that will recreate
         me."""
